@@ -6,6 +6,13 @@ import "github.com/minisearchdb/minisearchdb/pkg/analyze"
 type Query struct {
 	Raw   string
 	Terms []string
+	WeightedTerms []WeightedTerm
+}
+
+// WeightedTerm stores a term and its weight.
+type WeightedTerm struct {
+	Term   string
+	Weight float64
 }
 
 // Parse analyzes the raw query text into terms with AND semantics.
@@ -23,8 +30,13 @@ func Parse(raw string, analyzer analyze.Analyzer) Query {
 		seen[term] = struct{}{}
 		unique = append(unique, term)
 	}
+	weighted := make([]WeightedTerm, 0, len(unique))
+	for _, term := range unique {
+		weighted = append(weighted, WeightedTerm{Term: term, Weight: 1.0})
+	}
 	return Query{
 		Raw:   raw,
 		Terms: unique,
+		WeightedTerms: weighted,
 	}
 }

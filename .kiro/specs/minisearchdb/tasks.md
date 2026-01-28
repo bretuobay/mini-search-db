@@ -282,27 +282,27 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Property 23: Multiple Filter AND Semantics**
     - **Validates: Requirements 7.4**
 
-- [ ] 13. Checkpoint - Ensure core search functionality works
+- [x] 13. Checkpoint - Ensure core search functionality works
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 14. Implement trigram fuzzy matching
-  - [ ] 14.1 Create TrigramIndex in pkg/fuzzy
+  - [x] 14.1 Create TrigramIndex in pkg/fuzzy
     - Implement GenerateTrigrams with padding (^term$)
     - Implement BuildTrigramIndex from term list
     - Implement JaccardSimilarity calculation
     - _Requirements: 6.1_
 
-  - [ ] 14.2 Implement trigrams.bin writer and reader in pkg/segment
+  - [x] 14.2 Implement trigrams.bin writer and reader in pkg/segment
     - Write trigram dictionary and postings
     - Read and query trigram index
     - _Requirements: 6.1_
 
-  - [ ] 14.3 Integrate trigram index into segment flushing
+  - [x] 14.3 Integrate trigram index into segment flushing
     - Build trigram index from dictionary terms during flush
     - Write trigrams.bin file
     - _Requirements: 6.1_
 
-  - [ ] 14.4 Implement fuzzy query expansion in pkg/query
+  - [x] 14.4 Implement fuzzy query expansion in pkg/query
     - Detect low/zero DF terms
     - Generate trigrams from query term
     - Query trigram index for candidates
@@ -310,11 +310,11 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Add top M candidates with reduced weight (0.3x)
     - _Requirements: 6.2, 6.3, 6.4, 6.5_
 
-  - [ ]\* 14.5 Write property test for trigram index completeness
+  - [x]\* 14.5 Write property test for trigram index completeness
     - **Property 18: Trigram Index Completeness**
     - **Validates: Requirements 6.1**
 
-  - [ ]\* 14.6 Write property test for fuzzy expansion trigram sharing
+  - [x]\* 14.6 Write property test for fuzzy expansion trigram sharing
     - **Property 19: Fuzzy Expansion Trigram Sharing**
     - **Validates: Requirements 6.3**
 
@@ -323,7 +323,7 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Validates: Requirements 6.5**
 
 - [ ] 15. Implement segment merging and compaction
-  - [ ] 15.1 Implement Merge method in pkg/db
+  - [x] 15.1 Implement Merge method in pkg/db
     - Read multiple segments
     - Merge postings lists for each term (k-way merge)
     - Exclude tombstoned documents
@@ -331,16 +331,16 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Update manifest to replace old segments with merged segment
     - _Requirements: 9.3, 9.4, 9.5_
 
-  - [ ] 15.2 Implement segment ID management
+  - [x] 15.2 Implement segment ID management
     - Ensure unique, sequential segment IDs
     - Track next_segment_id in manifest
     - _Requirements: 9.2_
 
-  - [ ]\* 15.3 Write property test for segment ID uniqueness
+  - [x]\* 15.3 Write property test for segment ID uniqueness
     - **Property 27: Segment ID Uniqueness and Sequentiality**
     - **Validates: Requirements 9.2**
 
-  - [ ]\* 15.4 Write property test for merge postings combination
+  - [x]\* 15.4 Write property test for merge postings combination
     - **Property 28: Segment Merge Postings Combination**
     - **Validates: Requirements 9.4**
 

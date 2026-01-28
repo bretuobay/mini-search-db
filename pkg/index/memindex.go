@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/minisearchdb/minisearchdb/pkg/analyze"
+	"github.com/minisearchdb/minisearchdb/pkg/fuzzy"
 	"github.com/minisearchdb/minisearchdb/pkg/segment"
 )
 
@@ -181,6 +182,10 @@ func (m *MemIndex) FlushSegment(dir string, segmentID string) (*segment.SegmentM
 		return nil, err
 	}
 
+	if err := writeTrigrams(dir, terms); err != nil {
+		return nil, err
+	}
+
 	docstats := make([]segment.DocStatsEntry, 0, len(m.docOrder))
 	var totalDocLen uint64
 	for _, docID := range m.docOrder {
@@ -216,4 +221,20 @@ func (m *MemIndex) FlushSegment(dir string, segmentID string) (*segment.SegmentM
 	}
 
 	return &meta, nil
+}
+
+func writeTrigrams(dir string, terms []string) error {
+	if len(terms) == 0 {
+		return nil
+	}
+	trigramMap := make(map[[3]byte][]uint32)
+	for termID, term := range terms {
+		for _, trigram := range fuzzy.GenerateTrigrams(term) {
+			var key [3]byte
+			copy(key[:], trigram)
+			trigramMap[key] = append(trigramMap[key], uint32(termID))
+		}
+	}
+	path := filepath.Join(dir, "trigrams.bin")
+	return segment.WriteTrigramIndexFile(path, trigramMap)
 }

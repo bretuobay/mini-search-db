@@ -178,6 +178,100 @@ func (idx *Index) Commit() error {
 	return idx.tombstone.Persist()
 }
 
+// Merge compacts existing segments into a single merged segment.
+func (idx *Index) Merge() error {
+	if idx == nil {
+		return fmt.Errorf("index is nil")
+	}
+	idx.mu.Lock()
+	defer idx.mu.Unlock()
+
+	if len(idx.segments) < 2 {
+		return nil
+	}
+
+	docTermTF := make(map[uint64]map[string]uint32)
+	for _, seg := range idx.segments {
+		for _, entry := range seg.Dict.Entries {
+			postingsList, err := seg.Postings.ReadPostingsList(entry)
+			if err != nil {
+				return err
+			}
+			for _, p := range postingsList {
+				if idx.tombstone.Deleted(p.DocID) {
+					continue
+				}
+				termMap, ok := docTermTF[p.DocID]
+				if !ok {
+					termMap = make(map[string]uint32)
+					docTermTF[p.DocID] = termMap
+				}
+				termMap[entry.Term] += p.TF
+			}
+		}
+	}
+
+	if len(docTermTF) == 0 {
+		return nil
+	}
+
+	segID, err := idx.nextSegmentID()
+	if err != nil {
+		return err
+	}
+	tmpDir := filepath.Join(idx.root, fmt.Sprintf(".tmp_%s", segID))
+	finalDir := filepath.Join(idx.segmentsDir, segID)
+
+	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
+		return err
+	}
+
+	merged := index.NewMemIndex(idx.memCfg)
+	for docID, termMap := range docTermTF {
+		textFields := make(map[string]string)
+		for term, tf := range termMap {
+			textFields[term] = repeatToken(term, int(tf))
+		}
+		if err := merged.AddDocument(docID, textFields); err != nil {
+			_ = os.RemoveAll(tmpDir)
+			return err
+		}
+	}
+
+	meta, err := merged.FlushSegment(tmpDir, segID)
+	if err != nil {
+		_ = os.RemoveAll(tmpDir)
+		return err
+	}
+
+	idx.manifest.Segments = []string{segID}
+	idx.manifest.DocCountLive = meta.DocCountLive
+	if meta.DocCountLive > 0 {
+		idx.manifest.AvgDocLen = float64(meta.Stats.TotalDocLen) / float64(meta.DocCountLive)
+	} else {
+		idx.manifest.AvgDocLen = 0
+	}
+	idx.manifest.CommitGeneration++
+
+	if err := storage.CommitSegment(tmpDir, finalDir, idx.manifestPath, idx.manifest); err != nil {
+		return err
+	}
+
+	for _, seg := range idx.segments {
+		if seg.Postings != nil {
+			_ = seg.Postings.Close()
+		}
+		_ = os.RemoveAll(seg.Dir)
+	}
+
+	handle, err := openSegment(idx.segmentsDir, segID)
+	if err != nil {
+		return err
+	}
+	idx.segments = []*SegmentHandle{handle}
+	return nil
+}
+
 func (idx *Index) maybeFlush() error {
 	if idx.flushThreshold <= 0 || int(idx.mem.DocCount()) < idx.flushThreshold {
 		return nil
@@ -185,12 +279,47 @@ func (idx *Index) maybeFlush() error {
 	return idx.flushMemIndex()
 }
 
+func repeatToken(token string, count int) string {
+	if count <= 0 {
+		return ""
+	}
+	if count == 1 {
+		return token
+	}
+	out := make([]byte, 0, len(token)*count+count-1)
+	for i := 0; i < count; i++ {
+		if i > 0 {
+			out = append(out, ' ')
+		}
+		out = append(out, token...)
+	}
+	return string(out)
+}
+
+func (idx *Index) nextSegmentID() (string, error) {
+	for {
+		candidate := fmt.Sprintf("seg_%06d", idx.manifest.NextSegmentID)
+		path := filepath.Join(idx.segmentsDir, candidate)
+		if _, err := os.Stat(path); err != nil {
+			if os.IsNotExist(err) {
+				idx.manifest.NextSegmentID++
+				return candidate, nil
+			}
+			return "", err
+		}
+		idx.manifest.NextSegmentID++
+	}
+}
+
 func (idx *Index) flushMemIndex() error {
 	if idx.mem.DocCount() == 0 {
 		return nil
 	}
 
-	segID := fmt.Sprintf("seg_%06d", idx.manifest.NextSegmentID)
+	segID, err := idx.nextSegmentID()
+	if err != nil {
+		return err
+	}
 	tmpDir := filepath.Join(idx.root, fmt.Sprintf(".tmp_%s", segID))
 	finalDir := filepath.Join(idx.segmentsDir, segID)
 
@@ -210,7 +339,6 @@ func (idx *Index) flushMemIndex() error {
 		idx.manifest.AvgDocLen = float64(totalDocLen) / float64(idx.manifest.DocCountLive)
 	}
 	idx.manifest.Segments = append(idx.manifest.Segments, segID)
-	idx.manifest.NextSegmentID++
 	idx.manifest.CommitGeneration++
 
 	if err := storage.CommitSegment(tmpDir, finalDir, idx.manifestPath, idx.manifest); err != nil {
