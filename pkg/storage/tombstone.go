@@ -32,6 +32,11 @@ func (t *TombstoneLog) Delete(docID uint64) {
 	t.deleted[docID] = struct{}{}
 }
 
+// Undelete removes a docID from the tombstone set.
+func (t *TombstoneLog) Undelete(docID uint64) {
+	delete(t.deleted, docID)
+}
+
 // Deleted returns whether docID is marked deleted.
 func (t *TombstoneLog) Deleted(docID uint64) bool {
 	_, ok := t.deleted[docID]

@@ -13,6 +13,7 @@ import (
 // PostingsFile provides access to postings.bin data.
 type PostingsFile struct {
 	r io.ReaderAt
+	c io.Closer
 }
 
 // OpenPostingsFile opens postings.bin at path and validates its header.
@@ -27,7 +28,7 @@ func OpenPostingsFile(path string) (*PostingsFile, error) {
 		return nil, err
 	}
 
-	return &PostingsFile{r: f}, nil
+	return &PostingsFile{r: f, c: f}, nil
 }
 
 // ReadPostingsList reads and decodes the postings list for the dict entry.
@@ -40,6 +41,14 @@ func (pf *PostingsFile) ReadPostingsList(entry DictEntry) ([]Posting, error) {
 		return nil, fmt.Errorf("read postings list: %w", err)
 	}
 	return decodePostingsList(buf)
+}
+
+// Close closes the underlying file if present.
+func (pf *PostingsFile) Close() error {
+	if pf.c != nil {
+		return pf.c.Close()
+	}
+	return nil
 }
 
 // ReadPostingsList reads a postings list from r for the dict entry.

@@ -13,11 +13,11 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
   - Set up gopter for property-based testing
   - _Requirements: 11.2, 11.4_
 
-- [ ]* 1.1 Write property test for varint round-trip
+- [ ]\* 1.1 Write property test for varint round-trip
   - **Property 33: Varint Encoding Round-Trip**
   - **Validates: Requirements 11.2**
 
-- [ ]* 1.2 Write property test for delta encoding round-trip
+- [ ]\* 1.2 Write property test for delta encoding round-trip
   - **Property 35: Postings Delta Encoding**
   - **Validates: Requirements 11.4**
 
@@ -32,77 +32,77 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Property 5: Analyzer Produces Lowercase Tokens**
     - **Validates: Requirements 2.1**
 
-  - [ ]* 2.3 Write property test for token alphanumeric constraint
+  - [ ]\* 2.3 Write property test for token alphanumeric constraint
     - **Property 6: Analyzer Splits on Non-Alphanumeric Characters**
     - **Validates: Requirements 2.2**
 
-  - [ ]* 2.4 Write property test for analyzer consistency
+  - [ ]\* 2.4 Write property test for analyzer consistency
     - **Property 7: Analyzer Consistency Between Indexing and Querying**
     - **Validates: Requirements 2.4, 5.1**
 
-  - [ ]* 2.5 Write property test for stopword removal
+  - [ ]\* 2.5 Write property test for stopword removal
     - **Property 8: Stopword Removal When Configured**
     - **Validates: Requirements 2.5**
 
 - [ ] 3. Implement segment file writers
 - [x] 3.1 Implement dict.bin writer in pkg/segment
-    - Write magic bytes, version, flags, term count
-    - Write sorted term entries with offsets, lengths, and DF
-    - Support little-endian encoding for all fixed-width integers
-    - _Requirements: 11.1, 11.3, 12.1_
+  - Write magic bytes, version, flags, term count
+  - Write sorted term entries with offsets, lengths, and DF
+  - Support little-endian encoding for all fixed-width integers
+  - _Requirements: 11.1, 11.3, 12.1_
 
 - [x] 3.2 Implement postings.bin writer in pkg/segment
-    - Write magic bytes and header
-    - Write postings lists with delta-encoded docIDs and varints
-    - Track offsets for dictionary references
-    - _Requirements: 11.2, 11.4, 12.1_
+  - Write magic bytes and header
+  - Write postings lists with delta-encoded docIDs and varints
+  - Track offsets for dictionary references
+  - _Requirements: 11.2, 11.4, 12.1_
 
 - [x] 3.3 Implement docstats.bin writer in pkg/segment
-    - Write magic bytes and header
-    - Write docID and doc length for each document
-    - _Requirements: 12.1_
+  - Write magic bytes and header
+  - Write docID and doc length for each document
+  - _Requirements: 12.1_
 
 - [x] 3.4 Implement fields_kv.bin and fields_num.bin writers
-    - Write keyword field store with field_id/value_id pairs
-    - Write numeric field store with typed values
-    - _Requirements: 7.5_
+  - Write keyword field store with field_id/value_id pairs
+  - Write numeric field store with typed values
+  - _Requirements: 7.5_
 
-- [x]* 3.5 Write property test for little-endian encoding
-    - **Property 32: Little-Endian Integer Encoding**
-    - **Validates: Requirements 11.1**
+- [x]\* 3.5 Write property test for little-endian encoding
+  - **Property 32: Little-Endian Integer Encoding**
+  - **Validates: Requirements 11.1**
 
-- [x]* 3.6 Write property test for dictionary term sorting
-    - **Property 34: Dictionary Term Sorting**
-    - **Validates: Requirements 11.3**
+- [x]\* 3.6 Write property test for dictionary term sorting
+  - **Property 34: Dictionary Term Sorting**
+  - **Validates: Requirements 11.3**
 
 - [ ] 4. Implement segment file readers
 - [x] 4.1 Implement dict.bin reader in pkg/segment
-    - Validate magic bytes and version
-    - Parse term entries into in-memory Dictionary structure
-    - Support binary search or map-based term lookup
-    - _Requirements: 12.2_
+  - Validate magic bytes and version
+  - Parse term entries into in-memory Dictionary structure
+  - Support binary search or map-based term lookup
+  - _Requirements: 12.2_
 
 - [x] 4.2 Implement postings.bin reader in pkg/segment
-    - Validate magic bytes and version
-    - Decode postings lists from offset/length pairs
-    - Reconstruct docIDs from deltas
-    - _Requirements: 12.2_
+  - Validate magic bytes and version
+  - Decode postings lists from offset/length pairs
+  - Reconstruct docIDs from deltas
+  - _Requirements: 12.2_
 
 - [x] 4.3 Implement docstats.bin reader in pkg/segment
-    - Validate magic bytes and version
-    - Load document statistics into memory or support indexed access
-    - _Requirements: 12.2_
+  - Validate magic bytes and version
+  - Load document statistics into memory or support indexed access
+  - _Requirements: 12.2_
 
 - [x] 4.4 Implement fields_kv.bin and fields_num.bin readers
-    - Parse keyword and numeric field stores
-    - Support efficient lookup by document ordinal
-    - _Requirements: 7.5_
+  - Parse keyword and numeric field stores
+  - Support efficient lookup by document ordinal
+  - _Requirements: 7.5_
 
-  - [ ]* 4.5 Write property test for magic byte validation
+  - [ ]\* 4.5 Write property test for magic byte validation
     - **Property 37: Segment File Magic Byte Validation**
     - **Validates: Requirements 12.1, 12.2**
 
-  - [ ]* 4.6 Write property test for segment serialization round-trip
+  - [ ]\* 4.6 Write property test for segment serialization round-trip
     - **Property 38: Segment Serialization Round-Trip**
     - **Validates: Requirements 12.5**
 
@@ -124,19 +124,19 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Write meta.json with segment metadata
     - _Requirements: 3.5, 8.1_
 
-  - [x]* 6.3 Write property test for postings list correctness
+  - [x]\* 6.3 Write property test for postings list correctness
     - **Property 9: Postings Lists Contain Correct DocIDs and Term Frequencies**
     - **Validates: Requirements 3.2**
 
-  - [ ]* 6.4 Write property test for document length tracking
+  - [ ]\* 6.4 Write property test for document length tracking
     - **Property 10: Document Length Tracking**
     - **Validates: Requirements 3.3**
 
-  - [ ]* 6.5 Write property test for document frequency accuracy
+  - [ ]\* 6.5 Write property test for document frequency accuracy
     - **Property 11: Document Frequency Accuracy**
     - **Validates: Requirements 3.4**
 
-  - [ ]* 6.6 Write property test for field boost application
+  - [ ]\* 6.6 Write property test for field boost application
     - **Property 13: Field Boost Application**
     - **Validates: Requirements 4.3**
 
@@ -152,19 +152,19 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Support Push and Results methods
     - _Requirements: 5.3_
 
-  - [x]* 7.3 Write property test for BM25 formula correctness
+  - [x]\* 7.3 Write property test for BM25 formula correctness
     - **Property 12: BM25 Score Formula Correctness**
     - **Validates: Requirements 4.1, 4.4**
 
-  - [x]* 7.4 Write property test for top-K constraints
+  - [x]\* 7.4 Write property test for top-K constraints
     - **Property 16: Top-K Result Constraints**
     - **Validates: Requirements 5.3**
 
-- [ ] 8. Implement manifest and storage layer
+- [x] 8. Implement manifest and storage layer
 - [x] 8.1 Create Manifest type in pkg/storage
-    - Define JSON structure with version, segments, stats
-    - Implement LoadManifest and Save methods
-    - _Requirements: 8.4, 11.5_
+  - Define JSON structure with version, segments, stats
+  - Implement LoadManifest and Save methods
+  - _Requirements: 8.4, 11.5_
 
   - [x] 8.2 Implement atomic commit protocol in pkg/storage
     - Write segment files to temporary directory
@@ -180,50 +180,50 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Load on startup
     - _Requirements: 1.3_
 
-  - [ ]* 8.4 Write property test for atomic commit protocol
+  - [ ]\* 8.4 Write property test for atomic commit protocol
     - **Property 24: Atomic Commit Protocol**
     - **Validates: Requirements 8.1, 8.2, 8.3**
 
-  - [ ]* 8.5 Write property test for manifest JSON format
+  - [ ]\* 8.5 Write property test for manifest JSON format
     - **Property 36: Manifest JSON Format and Atomicity**
     - **Validates: Requirements 11.5**
 
-- [ ] 9. Checkpoint - Ensure storage layer tests pass
+- [x] 9. Checkpoint - Ensure storage layer tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Implement core Index API
-  - [ ] 10.1 Create Index type in pkg/db
+  - [x] 10.1 Create Index type in pkg/db
     - Implement Open method: load manifest, open segments, load tombstones
     - Implement Close method: cleanup resources
     - Add RWMutex for concurrency control
     - _Requirements: 8.4, 10.2, 10.5_
 
-  - [ ] 10.2 Implement Add and Delete methods
+  - [x] 10.2 Implement Add and Delete methods
     - Add: analyze document, add to MemIndex with field boosts
     - Delete: add docID to tombstone log
     - Check flush threshold and trigger segment creation
     - _Requirements: 1.1, 1.2, 1.3_
 
-  - [ ] 10.3 Implement Commit method
+  - [x] 10.3 Implement Commit method
     - Flush MemIndex to new segment if non-empty
     - Update manifest with new segment
     - Persist tombstones
     - Atomic manifest commit
     - _Requirements: 1.4, 8.1_
 
-  - [ ]* 10.4 Write property test for document addition durability
+  - [x]\* 10.4 Write property test for document addition durability
     - **Property 1: Document Addition and Commit Durability**
     - **Validates: Requirements 1.1, 1.4, 8.4**
 
-  - [ ]* 10.5 Write property test for document update
+  - [x]\* 10.5 Write property test for document update
     - **Property 2: Document Update Replaces Old Version**
     - **Validates: Requirements 1.2**
 
-  - [ ]* 10.6 Write property test for document deletion
+  - [ ]\* 10.6 Write property test for document deletion
     - **Property 3: Deleted Documents Excluded from Results**
     - **Validates: Requirements 1.3**
 
-  - [ ]* 10.7 Write property test for uncommitted data discard
+  - [ ]\* 10.7 Write property test for uncommitted data discard
     - **Property 25: Uncommitted Data Discarded on Crash**
     - **Validates: Requirements 8.5**
 
@@ -247,15 +247,15 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Compute global average document length
     - _Requirements: 4.5_
 
-  - [ ]* 11.4 Write property test for AND query semantics
+  - [ ]\* 11.4 Write property test for AND query semantics
     - **Property 15: AND Query Semantics**
     - **Validates: Requirements 5.2**
 
-  - [ ]* 11.5 Write property test for result structure
+  - [ ]\* 11.5 Write property test for result structure
     - **Property 17: Result Structure Completeness**
     - **Validates: Requirements 5.4, 5.5**
 
-  - [ ]* 11.6 Write property test for global statistics aggregation
+  - [ ]\* 11.6 Write property test for global statistics aggregation
     - **Property 14: Global Statistics Aggregation**
     - **Validates: Requirements 4.5**
 
@@ -270,15 +270,15 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Read keyword and numeric fields from segment stores
     - _Requirements: 7.3_
 
-  - [ ]* 12.3 Write property test for keyword filter correctness
+  - [ ]\* 12.3 Write property test for keyword filter correctness
     - **Property 21: Keyword Filter Correctness**
     - **Validates: Requirements 7.1**
 
-  - [ ]* 12.4 Write property test for numeric range filter correctness
+  - [ ]\* 12.4 Write property test for numeric range filter correctness
     - **Property 22: Numeric Range Filter Correctness**
     - **Validates: Requirements 7.2**
 
-  - [ ]* 12.5 Write property test for multiple filter AND semantics
+  - [ ]\* 12.5 Write property test for multiple filter AND semantics
     - **Property 23: Multiple Filter AND Semantics**
     - **Validates: Requirements 7.4**
 
@@ -310,15 +310,15 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Add top M candidates with reduced weight (0.3x)
     - _Requirements: 6.2, 6.3, 6.4, 6.5_
 
-  - [ ]* 14.5 Write property test for trigram index completeness
+  - [ ]\* 14.5 Write property test for trigram index completeness
     - **Property 18: Trigram Index Completeness**
     - **Validates: Requirements 6.1**
 
-  - [ ]* 14.6 Write property test for fuzzy expansion trigram sharing
+  - [ ]\* 14.6 Write property test for fuzzy expansion trigram sharing
     - **Property 19: Fuzzy Expansion Trigram Sharing**
     - **Validates: Requirements 6.3**
 
-  - [ ]* 14.7 Write property test for fuzzy match weight reduction
+  - [ ]\* 14.7 Write property test for fuzzy match weight reduction
     - **Property 20: Fuzzy Match Weight Reduction**
     - **Validates: Requirements 6.5**
 
@@ -336,19 +336,19 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Track next_segment_id in manifest
     - _Requirements: 9.2_
 
-  - [ ]* 15.3 Write property test for segment ID uniqueness
+  - [ ]\* 15.3 Write property test for segment ID uniqueness
     - **Property 27: Segment ID Uniqueness and Sequentiality**
     - **Validates: Requirements 9.2**
 
-  - [ ]* 15.4 Write property test for merge postings combination
+  - [ ]\* 15.4 Write property test for merge postings combination
     - **Property 28: Segment Merge Postings Combination**
     - **Validates: Requirements 9.4**
 
-  - [ ]* 15.5 Write property test for merge excludes tombstones
+  - [ ]\* 15.5 Write property test for merge excludes tombstones
     - **Property 29: Merge Excludes Tombstoned Documents**
     - **Validates: Requirements 9.5**
 
-  - [ ]* 15.6 Write property test for segment immutability
+  - [ ]\* 15.6 Write property test for segment immutability
     - **Property 26: Segment Immutability**
     - **Validates: Requirements 9.1**
 
@@ -363,11 +363,11 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Writers acquire write lock for Add/Delete/Commit
     - _Requirements: 10.1, 10.3, 10.4_
 
-  - [ ]* 16.3 Write property test for concurrent reads
+  - [ ]\* 16.3 Write property test for concurrent reads
     - **Property 30: Concurrent Read Operations**
     - **Validates: Requirements 10.1**
 
-  - [ ]* 16.4 Write property test for snapshot isolation
+  - [ ]\* 16.4 Write property test for snapshot isolation
     - **Property 31: Snapshot Isolation for Searches**
     - **Validates: Requirements 10.4**
 
@@ -399,7 +399,7 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Clean up temporary files on error
     - _Requirements: 8.1, 8.2, 8.3_
 
-  - [ ]* 18.4 Write unit tests for error conditions
+  - [ ]\* 18.4 Write unit tests for error conditions
     - Test invalid input validation
     - Test corrupted file handling
     - Test disk full simulation
@@ -411,7 +411,7 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Add more documents, merge segments, verify correctness
     - _Requirements: all_
 
-  - [ ]* 19.2 Write property test for unique internal IDs
+  - [ ]\* 19.2 Write property test for unique internal IDs
     - **Property 4: Unique Internal IDs Within Segments**
     - **Validates: Requirements 1.5**
 

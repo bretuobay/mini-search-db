@@ -35,3 +35,16 @@ func WriteSegmentMeta(path string, meta SegmentMeta) error {
 	payload = append(payload, '\n')
 	return os.WriteFile(path, payload, 0o644)
 }
+
+// ReadSegmentMeta loads meta.json for a segment.
+func ReadSegmentMeta(path string) (*SegmentMeta, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var meta SegmentMeta
+	if err := json.Unmarshal(data, &meta); err != nil {
+		return nil, err
+	}
+	return &meta, nil
+}
