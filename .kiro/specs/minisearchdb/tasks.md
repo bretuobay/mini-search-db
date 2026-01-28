@@ -110,21 +110,21 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement in-memory indexing
-  - [ ] 6.1 Create MemIndex type in pkg/index
+  - [x] 6.1 Create MemIndex type in pkg/index
     - Implement AddDocument method with field boost application
     - Track term → docID → weighted_tf mappings
     - Track document statistics (docID, length)
     - Compute document frequency per term
     - _Requirements: 1.1, 3.2, 3.3, 3.4, 4.3_
 
-  - [ ] 6.2 Implement segment flushing from MemIndex
+  - [x] 6.2 Implement segment flushing from MemIndex
     - Sort terms lexicographically
     - Sort docIDs within each postings list
     - Write dict.bin, postings.bin, docstats.bin
     - Write meta.json with segment metadata
     - _Requirements: 3.5, 8.1_
 
-  - [ ]* 6.3 Write property test for postings list correctness
+  - [x]* 6.3 Write property test for postings list correctness
     - **Property 9: Postings Lists Contain Correct DocIDs and Term Frequencies**
     - **Validates: Requirements 3.2**
 
@@ -140,33 +140,33 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Property 13: Field Boost Application**
     - **Validates: Requirements 4.3**
 
-- [ ] 7. Implement BM25 scoring
-  - [ ] 7.1 Create BM25Scorer in pkg/score
+- [x] 7. Implement BM25 scoring
+  - [x] 7.1 Create BM25Scorer in pkg/score
     - Implement IDF calculation: ln(1 + (N - df + 0.5)/(df + 0.5))
     - Implement BM25 score formula with k1=1.2, b=0.75
     - Support configurable parameters
     - _Requirements: 4.1, 4.2, 4.4_
 
-  - [ ] 7.2 Implement TopKHeap in pkg/score
+  - [x] 7.2 Implement TopKHeap in pkg/score
     - Min-heap to track top K results by score
     - Support Push and Results methods
     - _Requirements: 5.3_
 
-  - [ ]* 7.3 Write property test for BM25 formula correctness
+  - [x]* 7.3 Write property test for BM25 formula correctness
     - **Property 12: BM25 Score Formula Correctness**
     - **Validates: Requirements 4.1, 4.4**
 
-  - [ ]* 7.4 Write property test for top-K constraints
+  - [x]* 7.4 Write property test for top-K constraints
     - **Property 16: Top-K Result Constraints**
     - **Validates: Requirements 5.3**
 
 - [ ] 8. Implement manifest and storage layer
-  - [ ] 8.1 Create Manifest type in pkg/storage
+- [x] 8.1 Create Manifest type in pkg/storage
     - Define JSON structure with version, segments, stats
     - Implement LoadManifest and Save methods
     - _Requirements: 8.4, 11.5_
 
-  - [ ] 8.2 Implement atomic commit protocol in pkg/storage
+  - [x] 8.2 Implement atomic commit protocol in pkg/storage
     - Write segment files to temporary directory
     - Fsync all files
     - Atomic rename of segment directory
@@ -174,7 +174,7 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Fsync parent directory
     - _Requirements: 8.1, 8.2, 8.3_
 
-  - [ ] 8.3 Implement TombstoneLog in pkg/storage
+  - [x] 8.3 Implement TombstoneLog in pkg/storage
     - Track deleted docIDs in memory
     - Persist to tombstones.log file
     - Load on startup
