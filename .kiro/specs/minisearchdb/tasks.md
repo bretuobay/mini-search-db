@@ -353,31 +353,31 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Validates: Requirements 9.1**
 
 - [ ] 16. Implement concurrency controls
-  - [ ] 16.1 Add file locking to Open method
+  - [x] 16.1 Add file locking to Open method
     - Use flock to prevent multiple processes opening same index
     - Return ErrIndexLocked if lock fails
     - _Requirements: 10.2_
 
-  - [ ] 16.2 Verify RWMutex usage for snapshot isolation
+  - [x] 16.2 Verify RWMutex usage for snapshot isolation
     - Readers acquire read lock, get segment snapshot
     - Writers acquire write lock for Add/Delete/Commit
     - _Requirements: 10.1, 10.3, 10.4_
 
-  - [ ]\* 16.3 Write property test for concurrent reads
+  - [x]\* 16.3 Write property test for concurrent reads
     - **Property 30: Concurrent Read Operations**
     - **Validates: Requirements 10.1**
 
-  - [ ]\* 16.4 Write property test for snapshot isolation
+  - [x]\* 16.4 Write property test for snapshot isolation
     - **Property 31: Snapshot Isolation for Searches**
     - **Validates: Requirements 10.4**
 
 - [ ] 17. Implement stored fields support (optional)
-  - [ ] 17.1 Implement stored.bin writer and reader in pkg/segment
+- [x] 17.1 Implement stored.bin writer and reader in pkg/segment
     - Write docID, length, payload for each document
     - Support retrieval by docID
     - _Requirements: 5.5_
 
-  - [ ] 17.2 Integrate stored fields into Add and Search
+  - [x] 17.2 Integrate stored fields into Add and Search
     - Store optional fields during Add
     - Return stored fields in search results if enabled
     - _Requirements: 5.5_

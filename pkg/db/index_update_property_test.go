@@ -22,9 +22,6 @@ func TestProperty_DocumentUpdateReplacesOldVersion(t *testing.T) {
 				if err != nil {
 					return false
 				}
-				defer func() {
-					_ = idx.Close()
-				}()
 
 				if err := idx.AddDocument(docID, map[string]string{"title": original}); err != nil {
 					return false
@@ -40,6 +37,9 @@ func TestProperty_DocumentUpdateReplacesOldVersion(t *testing.T) {
 					return false
 				}
 				if err := idx.Commit(); err != nil {
+					return false
+				}
+				if err := idx.Close(); err != nil {
 					return false
 				}
 

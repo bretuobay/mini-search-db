@@ -1,10 +1,12 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
+	"syscall"
 
 	"github.com/minisearchdb/minisearchdb/pkg/analyze"
 	"github.com/minisearchdb/minisearchdb/pkg/filter"
@@ -20,12 +22,14 @@ type Index struct {
 	root      string
 	segmentsDir string
 	manifestPath string
+	lockFile *os.File
 	segments  []*SegmentHandle
 	manifest  *storage.Manifest
 	tombstone *storage.TombstoneLog
 	mem       *index.MemIndex
 	memCfg    index.MemIndexConfig
 	scorer    score.BM25Scorer
+	storedPending map[uint64][]byte
 	flushThreshold int
 	mu        sync.RWMutex
 }
@@ -40,6 +44,14 @@ type SegmentHandle struct {
 	DocStats *segment.DocStatsTable
 	FieldsKV *segment.FieldsKVTable
 	FieldsNum *segment.FieldsNumTable
+	Stored   *segment.StoredReader
+}
+
+// SearchResult includes optional stored payload.
+type SearchResult struct {
+	DocID  uint64
+	Score  float64
+	Stored []byte
 }
 
 // IndexConfig configures Index behavior.
@@ -48,6 +60,9 @@ type IndexConfig struct {
 	FieldBoosts       map[string]float64
 	MemFlushThreshold int
 }
+
+// ErrIndexLocked is returned when another process holds the index lock.
+var ErrIndexLocked = errors.New("index is locked")
 
 // Open opens an index at rootDir and loads its manifest, segments, and tombstones.
 func Open(rootDir string) (*Index, error) {
@@ -59,8 +74,25 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 	if err := os.MkdirAll(rootDir, 0o755); err != nil {
 		return nil, err
 	}
+	lockPath := filepath.Join(rootDir, "LOCK")
+	lockFile, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lockFile.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		_ = lockFile.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, ErrIndexLocked
+		}
+		return nil, err
+	}
+	cleanupLock := func() {
+		_ = syscall.Flock(int(lockFile.Fd()), syscall.LOCK_UN)
+		_ = lockFile.Close()
+	}
 	segmentsDir := filepath.Join(rootDir, "segments")
 	if err := os.MkdirAll(segmentsDir, 0o755); err != nil {
+		cleanupLock()
 		return nil, err
 	}
 
@@ -74,15 +106,18 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 				NextSegmentID: 1,
 			}
 			if err := manifest.Save(manifestPath); err != nil {
+				cleanupLock()
 				return nil, err
 			}
 		} else {
+			cleanupLock()
 			return nil, err
 		}
 	}
 
 	tombstone, err := storage.NewTombstoneLog(filepath.Join(rootDir, "tombstones.log"))
 	if err != nil {
+		cleanupLock()
 		return nil, err
 	}
 
@@ -90,6 +125,7 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 	for _, segID := range manifest.Segments {
 		handle, err := openSegment(segmentsDir, segID)
 		if err != nil {
+			cleanupLock()
 			return nil, err
 		}
 		handles = append(handles, handle)
@@ -107,12 +143,14 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 		root:           rootDir,
 		segmentsDir:    segmentsDir,
 		manifestPath:   manifestPath,
+		lockFile:       lockFile,
 		segments:       handles,
 		manifest:       manifest,
 		tombstone:      tombstone,
 		mem:            mem,
 		memCfg:         memCfg,
 		scorer:         scorer,
+		storedPending:  make(map[uint64][]byte),
 		flushThreshold: flushThreshold,
 	}, nil
 }
@@ -132,8 +170,20 @@ func (idx *Index) Close() error {
 				firstErr = err
 			}
 		}
+		if seg.Stored != nil {
+			if err := seg.Stored.Close(); err != nil && firstErr == nil {
+				firstErr = err
+			}
+		}
 	}
 	idx.segments = nil
+	if idx.lockFile != nil {
+		_ = syscall.Flock(int(idx.lockFile.Fd()), syscall.LOCK_UN)
+		if err := idx.lockFile.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+		idx.lockFile = nil
+	}
 	return firstErr
 }
 
@@ -148,6 +198,24 @@ func (idx *Index) AddDocument(docID uint64, textFields map[string]string) error 
 	idx.tombstone.Undelete(docID)
 	if err := idx.mem.AddDocument(docID, textFields); err != nil {
 		return err
+	}
+	return idx.maybeFlush()
+}
+
+// AddDocumentWithStored adds a document with a stored payload.
+func (idx *Index) AddDocumentWithStored(docID uint64, textFields map[string]string, payload []byte) error {
+	if idx == nil {
+		return fmt.Errorf("index is nil")
+	}
+	idx.mu.Lock()
+	defer idx.mu.Unlock()
+
+	idx.tombstone.Undelete(docID)
+	if err := idx.mem.AddDocument(docID, textFields); err != nil {
+		return err
+	}
+	if payload != nil {
+		idx.storedPending[docID] = payload
 	}
 	return idx.maybeFlush()
 }
@@ -332,6 +400,26 @@ func (idx *Index) flushMemIndex() error {
 		return err
 	}
 
+	if len(idx.storedPending) > 0 {
+		records := make([]segment.StoredRecord, 0, len(idx.storedPending))
+		for _, docID := range idx.mem.DocIDs() {
+			payload, ok := idx.storedPending[docID]
+			if !ok {
+				continue
+			}
+			records = append(records, segment.StoredRecord{
+				DocID:   docID,
+				Payload: payload,
+			})
+		}
+		if len(records) > 0 {
+			if err := segment.WriteStoredFile(filepath.Join(tmpDir, "stored.bin"), records); err != nil {
+				_ = os.RemoveAll(tmpDir)
+				return err
+			}
+		}
+	}
+
 	totalDocLen := uint64(idx.manifest.AvgDocLen * float64(idx.manifest.DocCountLive))
 	totalDocLen += meta.Stats.TotalDocLen
 	idx.manifest.DocCountLive += meta.DocCountLive
@@ -351,22 +439,44 @@ func (idx *Index) flushMemIndex() error {
 	}
 	idx.segments = append(idx.segments, handle)
 	idx.mem = index.NewMemIndex(idx.memCfg)
+	idx.storedPending = make(map[uint64][]byte)
 	return nil
 }
 
 // Search executes a query across all segments and returns top K results.
 func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.ScoredDoc, error) {
+	results, _, err := idx.searchInternal(q, k, false, filters...)
+	if err != nil {
+		return nil, err
+	}
+	scored := make([]score.ScoredDoc, 0, len(results))
+	for _, res := range results {
+		scored = append(scored, score.ScoredDoc{DocID: res.DocID, Score: res.Score})
+	}
+	return scored, nil
+}
+
+// SearchWithStored executes a query and includes stored payloads if available.
+func (idx *Index) SearchWithStored(q query.Query, k int, filters ...filter.Expr) ([]SearchResult, error) {
+	results, _, err := idx.searchInternal(q, k, true, filters...)
+	if err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+func (idx *Index) searchInternal(q query.Query, k int, includeStored bool, filters ...filter.Expr) ([]SearchResult, map[uint64]*SegmentHandle, error) {
 	if idx == nil {
-		return nil, fmt.Errorf("index is nil")
+		return nil, nil, fmt.Errorf("index is nil")
 	}
 	idx.mu.RLock()
 	defer idx.mu.RUnlock()
 
 	if k <= 0 {
-		return []score.ScoredDoc{}, nil
+		return []SearchResult{}, map[uint64]*SegmentHandle{}, nil
 	}
 	if len(q.Terms) == 0 {
-		return []score.ScoredDoc{}, nil
+		return []SearchResult{}, map[uint64]*SegmentHandle{}, nil
 	}
 
 	totalDocs, avgDocLen := idx.globalStats()
@@ -390,7 +500,7 @@ func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.
 			}
 			postingsList, err := seg.Postings.ReadPostingsList(entry)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			for _, p := range postingsList {
 				if idx.tombstone.Deleted(p.DocID) {
@@ -427,7 +537,24 @@ func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.
 		}
 		h.Push(score.ScoredDoc{DocID: docID, Score: sc})
 	}
-	return h.Results(), nil
+	scored := h.Results()
+	results := make([]SearchResult, 0, len(scored))
+	for _, res := range scored {
+		result := SearchResult{DocID: res.DocID, Score: res.Score}
+		if includeStored {
+			if seg := docSegment[res.DocID]; seg != nil && seg.Stored != nil {
+				payload, ok, err := seg.Stored.Get(res.DocID)
+				if err != nil {
+					return nil, nil, err
+				}
+				if ok {
+					result.Stored = payload
+				}
+			}
+		}
+		results = append(results, result)
+	}
+	return results, docSegment, nil
 }
 
 func aggregateDF(segments []*SegmentHandle, term string) uint32 {
@@ -576,6 +703,14 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 			return nil, err
 		}
 	}
+	var stored *segment.StoredReader
+	if _, err := os.Stat(filepath.Join(segDir, "stored.bin")); err == nil {
+		stored, err = segment.ReadStoredFile(filepath.Join(segDir, "stored.bin"))
+		if err != nil {
+			_ = postings.Close()
+			return nil, err
+		}
+	}
 
 	if segID != meta.SegmentID {
 		_ = postings.Close()
@@ -590,5 +725,6 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 		DocStats: docstats,
 		FieldsKV: fieldsKV,
 		FieldsNum: fieldsNum,
+		Stored:   stored,
 	}, nil
 }
