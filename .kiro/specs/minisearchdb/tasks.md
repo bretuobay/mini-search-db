@@ -45,55 +45,55 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Validates: Requirements 2.5**
 
 - [ ] 3. Implement segment file writers
-  - [ ] 3.1 Implement dict.bin writer in pkg/segment
+- [x] 3.1 Implement dict.bin writer in pkg/segment
     - Write magic bytes, version, flags, term count
     - Write sorted term entries with offsets, lengths, and DF
     - Support little-endian encoding for all fixed-width integers
     - _Requirements: 11.1, 11.3, 12.1_
 
-  - [ ] 3.2 Implement postings.bin writer in pkg/segment
+- [x] 3.2 Implement postings.bin writer in pkg/segment
     - Write magic bytes and header
     - Write postings lists with delta-encoded docIDs and varints
     - Track offsets for dictionary references
     - _Requirements: 11.2, 11.4, 12.1_
 
-  - [ ] 3.3 Implement docstats.bin writer in pkg/segment
+- [x] 3.3 Implement docstats.bin writer in pkg/segment
     - Write magic bytes and header
     - Write docID and doc length for each document
     - _Requirements: 12.1_
 
-  - [ ] 3.4 Implement fields_kv.bin and fields_num.bin writers
+- [x] 3.4 Implement fields_kv.bin and fields_num.bin writers
     - Write keyword field store with field_id/value_id pairs
     - Write numeric field store with typed values
     - _Requirements: 7.5_
 
-  - [ ]* 3.5 Write property test for little-endian encoding
+- [x]* 3.5 Write property test for little-endian encoding
     - **Property 32: Little-Endian Integer Encoding**
     - **Validates: Requirements 11.1**
 
-  - [ ]* 3.6 Write property test for dictionary term sorting
+- [x]* 3.6 Write property test for dictionary term sorting
     - **Property 34: Dictionary Term Sorting**
     - **Validates: Requirements 11.3**
 
 - [ ] 4. Implement segment file readers
-  - [ ] 4.1 Implement dict.bin reader in pkg/segment
+- [x] 4.1 Implement dict.bin reader in pkg/segment
     - Validate magic bytes and version
     - Parse term entries into in-memory Dictionary structure
     - Support binary search or map-based term lookup
     - _Requirements: 12.2_
 
-  - [ ] 4.2 Implement postings.bin reader in pkg/segment
+- [x] 4.2 Implement postings.bin reader in pkg/segment
     - Validate magic bytes and version
     - Decode postings lists from offset/length pairs
     - Reconstruct docIDs from deltas
     - _Requirements: 12.2_
 
-  - [ ] 4.3 Implement docstats.bin reader in pkg/segment
+- [x] 4.3 Implement docstats.bin reader in pkg/segment
     - Validate magic bytes and version
     - Load document statistics into memory or support indexed access
     - _Requirements: 12.2_
 
-  - [ ] 4.4 Implement fields_kv.bin and fields_num.bin readers
+- [x] 4.4 Implement fields_kv.bin and fields_num.bin readers
     - Parse keyword and numeric field stores
     - Support efficient lookup by document ordinal
     - _Requirements: 7.5_
@@ -106,7 +106,7 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Property 38: Segment Serialization Round-Trip**
     - **Validates: Requirements 12.5**
 
-- [ ] 5. Checkpoint - Ensure file format tests pass
+- [x] 5. Checkpoint - Ensure file format tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement in-memory indexing
