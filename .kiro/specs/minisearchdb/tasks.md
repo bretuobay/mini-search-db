@@ -228,12 +228,12 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Validates: Requirements 8.5**
 
 - [ ] 11. Implement query processing
-  - [ ] 11.1 Create Query type and parser in pkg/query
+  - [x] 11.1 Create Query type and parser in pkg/query
     - Parse query string using analyzer
     - Support multi-term queries with AND semantics
     - _Requirements: 5.1, 5.2_
 
-  - [ ] 11.2 Implement Search method in pkg/db
+  - [x] 11.2 Implement Search method in pkg/db
     - Acquire read lock for snapshot isolation
     - For each query term, retrieve postings from all segments
     - Accumulate BM25 scores in map[docID]score
@@ -242,12 +242,12 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Use TopKHeap to select top K results
     - _Requirements: 5.2, 5.3, 5.4, 10.1, 10.3_
 
-  - [ ] 11.3 Implement global statistics aggregation
+  - [x] 11.3 Implement global statistics aggregation
     - Aggregate DF across all segments
     - Compute global average document length
     - _Requirements: 4.5_
 
-  - [ ]\* 11.4 Write property test for AND query semantics
+  - [x]\* 11.4 Write property test for AND query semantics
     - **Property 15: AND Query Semantics**
     - **Validates: Requirements 5.2**
 
@@ -255,30 +255,30 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - **Property 17: Result Structure Completeness**
     - **Validates: Requirements 5.4, 5.5**
 
-  - [ ]\* 11.6 Write property test for global statistics aggregation
+  - [x]\* 11.6 Write property test for global statistics aggregation
     - **Property 14: Global Statistics Aggregation**
     - **Validates: Requirements 4.5**
 
-- [ ] 12. Implement structured field filtering
-  - [ ] 12.1 Create filter expression types in pkg/filter
+- [x] 12. Implement structured field filtering
+  - [x] 12.1 Create filter expression types in pkg/filter
     - Implement KeywordEq, NumericRange, And expressions
     - Implement Evaluate method for each type
     - _Requirements: 7.1, 7.2, 7.4_
 
-  - [ ] 12.2 Integrate filters into Search method
+  - [x] 12.2 Integrate filters into Search method
     - Apply filters post-scoring to candidate documents
     - Read keyword and numeric fields from segment stores
     - _Requirements: 7.3_
 
-  - [ ]\* 12.3 Write property test for keyword filter correctness
+  - [x]\* 12.3 Write property test for keyword filter correctness
     - **Property 21: Keyword Filter Correctness**
     - **Validates: Requirements 7.1**
 
-  - [ ]\* 12.4 Write property test for numeric range filter correctness
+  - [x]\* 12.4 Write property test for numeric range filter correctness
     - **Property 22: Numeric Range Filter Correctness**
     - **Validates: Requirements 7.2**
 
-  - [ ]\* 12.5 Write property test for multiple filter AND semantics
+  - [x]\* 12.5 Write property test for multiple filter AND semantics
     - **Property 23: Multiple Filter AND Semantics**
     - **Validates: Requirements 7.4**
 

@@ -7,8 +7,11 @@ import (
 	"sync"
 
 	"github.com/minisearchdb/minisearchdb/pkg/analyze"
+	"github.com/minisearchdb/minisearchdb/pkg/filter"
 	"github.com/minisearchdb/minisearchdb/pkg/index"
 	"github.com/minisearchdb/minisearchdb/pkg/segment"
+	"github.com/minisearchdb/minisearchdb/pkg/score"
+	"github.com/minisearchdb/minisearchdb/pkg/query"
 	"github.com/minisearchdb/minisearchdb/pkg/storage"
 )
 
@@ -22,6 +25,7 @@ type Index struct {
 	tombstone *storage.TombstoneLog
 	mem       *index.MemIndex
 	memCfg    index.MemIndexConfig
+	scorer    score.BM25Scorer
 	flushThreshold int
 	mu        sync.RWMutex
 }
@@ -34,6 +38,8 @@ type SegmentHandle struct {
 	Dict     *segment.Dictionary
 	Postings *segment.PostingsFile
 	DocStats *segment.DocStatsTable
+	FieldsKV *segment.FieldsKVTable
+	FieldsNum *segment.FieldsNumTable
 }
 
 // IndexConfig configures Index behavior.
@@ -95,6 +101,7 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 	}
 	mem := index.NewMemIndex(memCfg)
 	flushThreshold := cfg.MemFlushThreshold
+	scorer := score.NewBM25Scorer(0, 0)
 
 	return &Index{
 		root:           rootDir,
@@ -105,6 +112,7 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 		tombstone:      tombstone,
 		mem:            mem,
 		memCfg:         memCfg,
+		scorer:         scorer,
 		flushThreshold: flushThreshold,
 	}, nil
 }
@@ -218,6 +226,193 @@ func (idx *Index) flushMemIndex() error {
 	return nil
 }
 
+// Search executes a query across all segments and returns top K results.
+func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.ScoredDoc, error) {
+	if idx == nil {
+		return nil, fmt.Errorf("index is nil")
+	}
+	idx.mu.RLock()
+	defer idx.mu.RUnlock()
+
+	if k <= 0 {
+		return []score.ScoredDoc{}, nil
+	}
+	if len(q.Terms) == 0 {
+		return []score.ScoredDoc{}, nil
+	}
+
+	totalDocs, avgDocLen := idx.globalStats()
+	if avgDocLen <= 0 {
+		avgDocLen = 1
+	}
+
+	scores := make(map[uint64]float64)
+	matchCount := make(map[uint64]int)
+	docSegment := make(map[uint64]*SegmentHandle)
+
+	for _, term := range q.Terms {
+		df := aggregateDF(idx.segments, term)
+		if df == 0 {
+			continue
+		}
+		for _, seg := range idx.segments {
+			entry, ok := seg.Dict.Index[term]
+			if !ok {
+				continue
+			}
+			postingsList, err := seg.Postings.ReadPostingsList(entry)
+			if err != nil {
+				return nil, err
+			}
+			for _, p := range postingsList {
+				if idx.tombstone.Deleted(p.DocID) {
+					continue
+				}
+				docLen := docLenForDoc(seg.DocStats, p.DocID)
+				score := idx.scorer.Score(p.TF, docLen, avgDocLen, totalDocs, uint64(df))
+				scores[p.DocID] += score
+				matchCount[p.DocID]++
+				if _, ok := docSegment[p.DocID]; !ok {
+					docSegment[p.DocID] = seg
+				}
+			}
+		}
+	}
+
+	h := score.NewTopKHeap(k)
+	for docID, sc := range scores {
+		if matchCount[docID] != len(q.Terms) {
+			continue
+		}
+		if len(filters) > 0 {
+			seg := docSegment[docID]
+			if seg == nil {
+				continue
+			}
+			ctx, ok := filterContext(seg, docID)
+			if !ok {
+				continue
+			}
+			if !(filter.And{Exprs: filters}).Evaluate(ctx) {
+				continue
+			}
+		}
+		h.Push(score.ScoredDoc{DocID: docID, Score: sc})
+	}
+	return h.Results(), nil
+}
+
+func aggregateDF(segments []*SegmentHandle, term string) uint32 {
+	var df uint32
+	for _, seg := range segments {
+		if entry, ok := seg.Dict.Index[term]; ok {
+			df += entry.DF
+		}
+	}
+	return df
+}
+
+func docLenForDoc(table *segment.DocStatsTable, docID uint64) uint32 {
+	if table == nil {
+		return 0
+	}
+	for _, entry := range table.Entries {
+		if entry.DocID == docID {
+			return entry.DocLen
+		}
+	}
+	return 0
+}
+
+func filterContext(seg *SegmentHandle, docID uint64) (filter.EvalContext, bool) {
+	ordinal, ok := docOrdinalForDoc(seg.DocStats, docID)
+	if !ok {
+		return filter.EvalContext{}, false
+	}
+	var kvRow *segment.FieldsKVRow
+	if seg.FieldsKV != nil && ordinal < len(seg.FieldsKV.Rows) {
+		row := seg.FieldsKV.Rows[ordinal]
+		kvRow = &row
+	}
+	var numRow *segment.FieldsNumRow
+	if seg.FieldsNum != nil && ordinal < len(seg.FieldsNum.Rows) {
+		row := seg.FieldsNum.Rows[ordinal]
+		numRow = &row
+	}
+
+	ctx := filter.EvalContext{
+		KeywordValue: func(fieldID uint16) (uint32, bool) {
+			if kvRow == nil {
+				return 0, false
+			}
+			for _, pair := range kvRow.Fields {
+				if pair.FieldID == fieldID {
+					return pair.ValueID, true
+				}
+			}
+			return 0, false
+		},
+		NumericValue: func(fieldID uint16) (float64, bool) {
+			if numRow == nil || seg.FieldsNum == nil {
+				return 0, false
+			}
+			for i, desc := range seg.FieldsNum.Descriptors {
+				if desc.FieldID != fieldID {
+					continue
+				}
+				if i >= len(numRow.Values) {
+					return 0, false
+				}
+				val := numRow.Values[i]
+				switch val.Type {
+				case segment.NumFieldInt64:
+					return float64(val.Int64), true
+				case segment.NumFieldFloat64:
+					return val.Float64, true
+				default:
+					return 0, false
+				}
+			}
+			return 0, false
+		},
+	}
+	return ctx, true
+}
+
+func docOrdinalForDoc(table *segment.DocStatsTable, docID uint64) (int, bool) {
+	if table == nil {
+		return 0, false
+	}
+	for i, entry := range table.Entries {
+		if entry.DocID == docID {
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+func (idx *Index) globalStats() (uint64, float64) {
+	var totalDocs uint64
+	var totalDocLen uint64
+	for _, seg := range idx.segments {
+		if seg.Meta != nil {
+			totalDocs += seg.Meta.DocCountLive
+			totalDocLen += seg.Meta.Stats.TotalDocLen
+			continue
+		}
+		if seg.DocStats != nil {
+			for _, entry := range seg.DocStats.Entries {
+				totalDocs++
+				totalDocLen += uint64(entry.DocLen)
+			}
+		}
+	}
+	if totalDocs == 0 {
+		return 0, 0
+	}
+	return totalDocs, float64(totalDocLen) / float64(totalDocs)
+}
+
 func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 	segDir := filepath.Join(segmentsDir, segID)
 	meta, err := segment.ReadSegmentMeta(filepath.Join(segDir, "meta.json"))
@@ -237,6 +432,23 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 		_ = postings.Close()
 		return nil, err
 	}
+	var fieldsKV *segment.FieldsKVTable
+	if _, err := os.Stat(filepath.Join(segDir, "fields_kv.bin")); err == nil {
+		fieldsKV, err = segment.ReadFieldsKVFile(filepath.Join(segDir, "fields_kv.bin"))
+		if err != nil {
+			_ = postings.Close()
+			return nil, err
+		}
+	}
+	var fieldsNum *segment.FieldsNumTable
+	if _, err := os.Stat(filepath.Join(segDir, "fields_num.bin")); err == nil {
+		fieldsNum, err = segment.ReadFieldsNumFile(filepath.Join(segDir, "fields_num.bin"))
+		if err != nil {
+			_ = postings.Close()
+			return nil, err
+		}
+	}
+
 	if segID != meta.SegmentID {
 		_ = postings.Close()
 		return nil, fmt.Errorf("segment ID mismatch: %s vs %s", segID, meta.SegmentID)
@@ -248,5 +460,7 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 		Dict:     dict,
 		Postings: postings,
 		DocStats: docstats,
+		FieldsKV: fieldsKV,
+		FieldsNum: fieldsNum,
 	}, nil
 }
