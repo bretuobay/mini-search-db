@@ -394,7 +394,7 @@ MVP: manual “Merge()” call is fine.
 ## Package layout
 
 ```
-minisearchdb/
+mini-search-db/
   cmd/
     msdbd/                # optional HTTP daemon
   internal/

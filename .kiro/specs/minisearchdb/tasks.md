@@ -423,17 +423,17 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Documentation and examples
-  - [ ] 20.1 Write package documentation (godoc)
+  - [x] 20.1 Write package documentation (godoc)
     - Document all public types and methods
     - Include usage examples
     - Document file formats
 
-  - [ ] 20.2 Create example programs
+  - [x] 20.2 Create example programs
     - Simple indexing and search example
     - Example with filters and fuzzy search
     - Example with segment merging
 
-  - [ ] 20.3 Write README with quickstart guide
+  - [x] 20.3 Write README with quickstart guide
     - Installation instructions
     - Basic usage example
     - Link to full documentation
