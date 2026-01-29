@@ -14,7 +14,7 @@ import (
 func TestProperty_GlobalStatsAggregation(t *testing.T) {
 	// Feature: minisearchdb, Property 14: Global Statistics Aggregation
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 30
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("globalStats aggregates doc counts and lengths across segments",

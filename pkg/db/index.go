@@ -61,8 +61,6 @@ type IndexConfig struct {
 	MemFlushThreshold int
 }
 
-// ErrIndexLocked is returned when another process holds the index lock.
-var ErrIndexLocked = errors.New("index is locked")
 
 // Open opens an index at rootDir and loads its manifest, segments, and tombstones.
 func Open(rootDir string) (*Index, error) {
@@ -71,6 +69,9 @@ func Open(rootDir string) (*Index, error) {
 
 // OpenWithConfig opens an index with explicit configuration.
 func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
+	if rootDir == "" {
+		return nil, ErrInvalidInput
+	}
 	if err := os.MkdirAll(rootDir, 0o755); err != nil {
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 			}
 		} else {
 			cleanupLock()
-			return nil, err
+			return nil, wrapCorruption(err)
 		}
 	}
 
@@ -126,7 +127,7 @@ func OpenWithConfig(rootDir string, cfg IndexConfig) (*Index, error) {
 		handle, err := openSegment(segmentsDir, segID)
 		if err != nil {
 			cleanupLock()
-			return nil, err
+			return nil, wrapCorruption(err)
 		}
 		handles = append(handles, handle)
 	}
@@ -192,6 +193,12 @@ func (idx *Index) AddDocument(docID uint64, textFields map[string]string) error 
 	if idx == nil {
 		return fmt.Errorf("index is nil")
 	}
+	if docID == 0 {
+		return ErrInvalidInput
+	}
+	if len(textFields) == 0 {
+		return ErrInvalidInput
+	}
 	idx.mu.Lock()
 	defer idx.mu.Unlock()
 
@@ -206,6 +213,12 @@ func (idx *Index) AddDocument(docID uint64, textFields map[string]string) error 
 func (idx *Index) AddDocumentWithStored(docID uint64, textFields map[string]string, payload []byte) error {
 	if idx == nil {
 		return fmt.Errorf("index is nil")
+	}
+	if docID == 0 {
+		return ErrInvalidInput
+	}
+	if len(textFields) == 0 {
+		return ErrInvalidInput
 	}
 	idx.mu.Lock()
 	defer idx.mu.Unlock()
@@ -224,6 +237,9 @@ func (idx *Index) AddDocumentWithStored(docID uint64, textFields map[string]stri
 func (idx *Index) Delete(docID uint64) error {
 	if idx == nil {
 		return fmt.Errorf("index is nil")
+	}
+	if docID == 0 {
+		return ErrInvalidInput
 	}
 	idx.mu.Lock()
 	defer idx.mu.Unlock()
@@ -322,7 +338,7 @@ func (idx *Index) Merge() error {
 	idx.manifest.CommitGeneration++
 
 	if err := storage.CommitSegment(tmpDir, finalDir, idx.manifestPath, idx.manifest); err != nil {
-		return err
+		return mapIOErr(err)
 	}
 
 	for _, seg := range idx.segments {
@@ -430,7 +446,7 @@ func (idx *Index) flushMemIndex() error {
 	idx.manifest.CommitGeneration++
 
 	if err := storage.CommitSegment(tmpDir, finalDir, idx.manifestPath, idx.manifest); err != nil {
-		return err
+		return mapIOErr(err)
 	}
 
 	handle, err := openSegment(idx.segmentsDir, segID)
@@ -445,6 +461,9 @@ func (idx *Index) flushMemIndex() error {
 
 // Search executes a query across all segments and returns top K results.
 func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.ScoredDoc, error) {
+	if len(q.Terms) == 0 && q.Raw != "" {
+		return nil, ErrInvalidQuery
+	}
 	results, _, err := idx.searchInternal(q, k, false, filters...)
 	if err != nil {
 		return nil, err
@@ -458,6 +477,9 @@ func (idx *Index) Search(q query.Query, k int, filters ...filter.Expr) ([]score.
 
 // SearchWithStored executes a query and includes stored payloads if available.
 func (idx *Index) SearchWithStored(q query.Query, k int, filters ...filter.Expr) ([]SearchResult, error) {
+	if len(q.Terms) == 0 && q.Raw != "" {
+		return nil, ErrInvalidQuery
+	}
 	results, _, err := idx.searchInternal(q, k, true, filters...)
 	if err != nil {
 		return nil, err
@@ -555,6 +577,20 @@ func (idx *Index) searchInternal(q query.Query, k int, includeStored bool, filte
 		results = append(results, result)
 	}
 	return results, docSegment, nil
+}
+
+func mapIOErr(err error) error {
+	if errors.Is(err, syscall.ENOSPC) {
+		return ErrDiskFull
+	}
+	return err
+}
+
+func wrapCorruption(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w: %v", ErrCorruptedIndex, err)
 }
 
 func aggregateDF(segments []*SegmentHandle, term string) uint32 {
@@ -672,27 +708,27 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 	segDir := filepath.Join(segmentsDir, segID)
 	meta, err := segment.ReadSegmentMeta(filepath.Join(segDir, "meta.json"))
 	if err != nil {
-		return nil, err
+		return nil, wrapCorruption(err)
 	}
 	dict, err := segment.ReadDictFile(filepath.Join(segDir, "dict.bin"))
 	if err != nil {
-		return nil, err
+		return nil, wrapCorruption(err)
 	}
 	postings, err := segment.OpenPostingsFile(filepath.Join(segDir, "postings.bin"))
 	if err != nil {
-		return nil, err
+		return nil, wrapCorruption(err)
 	}
 	docstats, err := segment.ReadDocStatsFile(filepath.Join(segDir, "docstats.bin"))
 	if err != nil {
 		_ = postings.Close()
-		return nil, err
+		return nil, wrapCorruption(err)
 	}
 	var fieldsKV *segment.FieldsKVTable
 	if _, err := os.Stat(filepath.Join(segDir, "fields_kv.bin")); err == nil {
 		fieldsKV, err = segment.ReadFieldsKVFile(filepath.Join(segDir, "fields_kv.bin"))
 		if err != nil {
 			_ = postings.Close()
-			return nil, err
+			return nil, wrapCorruption(err)
 		}
 	}
 	var fieldsNum *segment.FieldsNumTable
@@ -700,7 +736,7 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 		fieldsNum, err = segment.ReadFieldsNumFile(filepath.Join(segDir, "fields_num.bin"))
 		if err != nil {
 			_ = postings.Close()
-			return nil, err
+			return nil, wrapCorruption(err)
 		}
 	}
 	var stored *segment.StoredReader
@@ -708,13 +744,13 @@ func openSegment(segmentsDir, segID string) (*SegmentHandle, error) {
 		stored, err = segment.ReadStoredFile(filepath.Join(segDir, "stored.bin"))
 		if err != nil {
 			_ = postings.Close()
-			return nil, err
+			return nil, wrapCorruption(err)
 		}
 	}
 
 	if segID != meta.SegmentID {
 		_ = postings.Close()
-		return nil, fmt.Errorf("segment ID mismatch: %s vs %s", segID, meta.SegmentID)
+		return nil, wrapCorruption(fmt.Errorf("segment ID mismatch: %s vs %s", segID, meta.SegmentID))
 	}
 	return &SegmentHandle{
 		ID:       segID,

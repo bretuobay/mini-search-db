@@ -72,3 +72,24 @@ func TestIndexAddDeleteAndFlush(t *testing.T) {
 		t.Fatalf("expected docID 2 to be persisted after commit")
 	}
 }
+
+func TestIndexValidationErrors(t *testing.T) {
+	root := t.TempDir()
+	idx, err := Open(root)
+	if err != nil {
+		t.Fatalf("Open error: %v", err)
+	}
+	defer func() {
+		_ = idx.Close()
+	}()
+
+	if err := idx.AddDocument(0, map[string]string{"title": "go"}); err != ErrInvalidInput {
+		t.Fatalf("expected ErrInvalidInput for docID 0, got %v", err)
+	}
+	if err := idx.AddDocument(1, map[string]string{}); err != ErrInvalidInput {
+		t.Fatalf("expected ErrInvalidInput for empty fields, got %v", err)
+	}
+	if err := idx.Delete(0); err != ErrInvalidInput {
+		t.Fatalf("expected ErrInvalidInput for delete docID 0, got %v", err)
+	}
+}

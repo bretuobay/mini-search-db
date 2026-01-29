@@ -11,7 +11,7 @@ import (
 func TestProperty_TrigramIndexCompleteness(t *testing.T) {
 	// Feature: minisearchdb, Property 18: Trigram Index Completeness
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("all term trigrams are indexed",

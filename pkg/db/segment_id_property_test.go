@@ -14,7 +14,7 @@ import (
 func TestProperty_SegmentIDUniqueness(t *testing.T) {
 	// Feature: minisearchdb, Property 27: Segment ID Uniqueness and Sequentiality
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("nextSegmentID always returns unique IDs",

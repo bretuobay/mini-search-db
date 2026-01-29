@@ -15,7 +15,7 @@ import (
 func TestProperty_MergePostingsCombination(t *testing.T) {
 	// Feature: minisearchdb, Property 28: Segment Merge Postings Combination
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 30
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("merge preserves term presence across segments",

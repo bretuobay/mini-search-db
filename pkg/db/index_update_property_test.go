@@ -11,7 +11,7 @@ import (
 func TestProperty_DocumentUpdateReplacesOldVersion(t *testing.T) {
 	// Feature: minisearchdb, Property 2: Document Update Replaces Old Version
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("update is modeled as delete + reinsert",

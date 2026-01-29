@@ -13,7 +13,7 @@ import (
 func TestProperty_ConcurrentReads(t *testing.T) {
 	// Feature: minisearchdb, Property 30: Concurrent Read Operations
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 20
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("concurrent searches return consistent results",
@@ -66,7 +66,7 @@ func TestProperty_ConcurrentReads(t *testing.T) {
 func TestProperty_SnapshotIsolationForSearches(t *testing.T) {
 	// Feature: minisearchdb, Property 31: Snapshot Isolation for Searches
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 20
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("search sees consistent segment snapshot",

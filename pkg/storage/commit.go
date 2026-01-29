@@ -14,24 +14,24 @@ func CommitSegment(tempSegmentDir, finalSegmentDir, manifestPath string, manifes
 	}
 
 	if err := fsyncDirFiles(tempSegmentDir); err != nil {
-		return fmt.Errorf("fsync temp segment files: %w", err)
+		return cleanupCommitErr(fmt.Errorf("fsync temp segment files: %w", err), tempSegmentDir)
 	}
 	if err := fsyncDir(tempSegmentDir); err != nil {
-		return fmt.Errorf("fsync temp segment dir: %w", err)
+		return cleanupCommitErr(fmt.Errorf("fsync temp segment dir: %w", err), tempSegmentDir)
 	}
 
 	if err := os.Rename(tempSegmentDir, finalSegmentDir); err != nil {
-		return fmt.Errorf("rename segment dir: %w", err)
+		return cleanupCommitErr(fmt.Errorf("rename segment dir: %w", err), tempSegmentDir)
 	}
 	if err := fsyncDir(filepath.Dir(finalSegmentDir)); err != nil {
-		return fmt.Errorf("fsync segment parent dir: %w", err)
+		return cleanupCommitErr(fmt.Errorf("fsync segment parent dir: %w", err), "")
 	}
 
 	if err := writeManifestAtomic(manifestPath, manifest); err != nil {
-		return err
+		return cleanupCommitErr(err, "")
 	}
 	if err := fsyncDir(filepath.Dir(manifestPath)); err != nil {
-		return fmt.Errorf("fsync manifest parent dir: %w", err)
+		return cleanupCommitErr(fmt.Errorf("fsync manifest parent dir: %w", err), "")
 	}
 
 	return nil
@@ -64,6 +64,13 @@ func writeManifestAtomic(path string, manifest *Manifest) error {
 		return fmt.Errorf("rename manifest tmp: %w", err)
 	}
 	return nil
+}
+
+func cleanupCommitErr(err error, tempDir string) error {
+	if tempDir != "" {
+		_ = os.RemoveAll(tempDir)
+	}
+	return err
 }
 
 func fsyncDirFiles(dir string) error {

@@ -11,7 +11,7 @@ import (
 func TestProperty_DocumentAdditionDurability(t *testing.T) {
 	// Feature: minisearchdb, Property 1: Document Addition and Commit Durability
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("documents survive commit and reopen",

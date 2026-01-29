@@ -383,43 +383,43 @@ This implementation plan breaks down MiniSearchDB into incremental milestones, f
     - _Requirements: 5.5_
 
 - [ ] 18. Add error handling and validation
-  - [ ] 18.1 Define error types in pkg/db
+- [x] 18.1 Define error types in pkg/db
     - ErrIndexLocked, ErrCorruptedIndex, ErrDiskFull, ErrInvalidQuery
     - _Requirements: all error handling_
 
-  - [ ] 18.2 Add validation to public API methods
+- [x] 18.2 Add validation to public API methods
     - Validate docID is non-zero
     - Validate text fields are non-empty where required
     - Validate filter expressions are well-formed
     - _Requirements: all validation_
 
-  - [ ] 18.3 Add error handling to I/O operations
+- [x] 18.3 Add error handling to I/O operations
     - Handle disk full during commit (rollback)
     - Handle corrupted files during Open (return error)
     - Clean up temporary files on error
     - _Requirements: 8.1, 8.2, 8.3_
 
-  - [ ]\* 18.4 Write unit tests for error conditions
+- [x]\* 18.4 Write unit tests for error conditions
     - Test invalid input validation
     - Test corrupted file handling
     - Test disk full simulation
 
 - [ ] 19. Final checkpoint - Integration testing
-  - [ ] 19.1 Write integration test for full workflow
+- [x] 19.1 Write integration test for full workflow
     - Open index, add documents, commit, search, verify results
     - Close and reopen, verify persistence
     - Add more documents, merge segments, verify correctness
     - _Requirements: all_
 
-  - [ ]\* 19.2 Write property test for unique internal IDs
+- [x]\* 19.2 Write property test for unique internal IDs
     - **Property 4: Unique Internal IDs Within Segments**
     - **Validates: Requirements 1.5**
 
-  - [ ] 19.3 Run all property tests with 100+ iterations
+- [x] 19.3 Run all property tests with 100+ iterations
     - Verify all 38 properties pass consistently
     - Fix any failures discovered
 
-  - [ ] 19.4 Ensure all tests pass
+- [x] 19.4 Ensure all tests pass
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Documentation and examples

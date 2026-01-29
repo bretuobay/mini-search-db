@@ -12,7 +12,7 @@ import (
 func TestProperty_FuzzyExpansionTrigramSharing(t *testing.T) {
 	// Feature: minisearchdb, Property 19: Fuzzy Expansion Trigram Sharing
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("expanded terms share at least one trigram with the query term",

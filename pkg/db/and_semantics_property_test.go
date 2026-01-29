@@ -15,7 +15,7 @@ import (
 func TestProperty_ANDQuerySemantics(t *testing.T) {
 	// Feature: minisearchdb, Property 15: AND Query Semantics
 	parameters := gopter.DefaultTestParameters()
-	parameters.MinSuccessfulTests = 50
+	parameters.MinSuccessfulTests = 100
 	properties := gopter.NewProperties(parameters)
 
 	properties.Property("only documents containing all terms are returned",
