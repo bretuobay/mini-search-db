@@ -1,5 +1,5 @@
-module github.com/minisearchdb/minisearchdb
+module github.com/bretuobay/mini-search-db
 
 go 1.21
 
-require github.com/leanovate/gopter v0.2.11 // indirect
+require github.com/leanovate/gopter v0.2.11

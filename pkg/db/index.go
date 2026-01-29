@@ -8,13 +8,13 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
-	"github.com/minisearchdb/minisearchdb/pkg/filter"
-	"github.com/minisearchdb/minisearchdb/pkg/index"
-	"github.com/minisearchdb/minisearchdb/pkg/segment"
-	"github.com/minisearchdb/minisearchdb/pkg/score"
-	"github.com/minisearchdb/minisearchdb/pkg/query"
-	"github.com/minisearchdb/minisearchdb/pkg/storage"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/filter"
+	"github.com/bretuobay/mini-search-db/pkg/index"
+	"github.com/bretuobay/mini-search-db/pkg/segment"
+	"github.com/bretuobay/mini-search-db/pkg/score"
+	"github.com/bretuobay/mini-search-db/pkg/query"
+	"github.com/bretuobay/mini-search-db/pkg/storage"
 )
 
 // Index provides the public API for MiniSearchDB.

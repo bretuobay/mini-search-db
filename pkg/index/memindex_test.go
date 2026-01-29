@@ -3,7 +3,7 @@ package index
 import (
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
 )
 
 func TestMemIndexAddDocument(t *testing.T) {

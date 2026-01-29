@@ -7,7 +7,7 @@ import (
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
 )
 
 type testDoc struct {

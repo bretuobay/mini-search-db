@@ -3,7 +3,7 @@ package query
 import (
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/fuzzy"
+	"github.com/bretuobay/mini-search-db/pkg/fuzzy"
 )
 
 func TestExpandFuzzyAddsCandidates(t *testing.T) {

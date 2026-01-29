@@ -3,7 +3,7 @@ package query
 import (
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
 )
 
 func TestParseQuery(t *testing.T) {

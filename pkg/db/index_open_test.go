@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/index"
-	"github.com/minisearchdb/minisearchdb/pkg/segment"
-	"github.com/minisearchdb/minisearchdb/pkg/storage"
+	"github.com/bretuobay/mini-search-db/pkg/index"
+	"github.com/bretuobay/mini-search-db/pkg/segment"
+	"github.com/bretuobay/mini-search-db/pkg/storage"
 )
 
 func TestOpenIndex(t *testing.T) {

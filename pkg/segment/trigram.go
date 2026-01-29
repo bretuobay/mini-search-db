@@ -10,7 +10,7 @@ import (
 	"os"
 	"sort"
 
-	"github.com/minisearchdb/minisearchdb/pkg/postings"
+	"github.com/bretuobay/mini-search-db/pkg/postings"
 )
 
 const (

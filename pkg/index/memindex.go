@@ -8,9 +8,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
-	"github.com/minisearchdb/minisearchdb/pkg/fuzzy"
-	"github.com/minisearchdb/minisearchdb/pkg/segment"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/fuzzy"
+	"github.com/bretuobay/mini-search-db/pkg/segment"
 )
 
 // MemIndexConfig configures MemIndex.

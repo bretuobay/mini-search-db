@@ -3,7 +3,7 @@ package db
 import (
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/query"
+	"github.com/bretuobay/mini-search-db/pkg/query"
 )
 
 func TestIntegrationFullWorkflow(t *testing.T) {

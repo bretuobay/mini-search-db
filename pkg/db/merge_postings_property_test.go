@@ -7,9 +7,9 @@ import (
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
-	"github.com/minisearchdb/minisearchdb/pkg/index"
-	"github.com/minisearchdb/minisearchdb/pkg/query"
-	"github.com/minisearchdb/minisearchdb/pkg/storage"
+	"github.com/bretuobay/mini-search-db/pkg/index"
+	"github.com/bretuobay/mini-search-db/pkg/query"
+	"github.com/bretuobay/mini-search-db/pkg/storage"
 )
 
 func TestProperty_MergePostingsCombination(t *testing.T) {

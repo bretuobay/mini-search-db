@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/analyze"
-	"github.com/minisearchdb/minisearchdb/pkg/segment"
+	"github.com/bretuobay/mini-search-db/pkg/analyze"
+	"github.com/bretuobay/mini-search-db/pkg/segment"
 )
 
 func TestMemIndexFlushSegment(t *testing.T) {

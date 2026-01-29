@@ -1,6 +1,6 @@
 package query
 
-import "github.com/minisearchdb/minisearchdb/pkg/analyze"
+import "github.com/bretuobay/mini-search-db/pkg/analyze"
 
 // Query represents a parsed query.
 type Query struct {

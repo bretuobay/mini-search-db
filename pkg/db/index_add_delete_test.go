@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/storage"
+	"github.com/bretuobay/mini-search-db/pkg/storage"
 )
 
 func TestIndexAddDeleteAndFlush(t *testing.T) {

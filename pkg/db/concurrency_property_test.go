@@ -7,7 +7,7 @@ import (
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
-	"github.com/minisearchdb/minisearchdb/pkg/query"
+	"github.com/bretuobay/mini-search-db/pkg/query"
 )
 
 func TestProperty_ConcurrentReads(t *testing.T) {

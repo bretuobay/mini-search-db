@@ -3,7 +3,7 @@ package query
 import (
 	"sort"
 
-	"github.com/minisearchdb/minisearchdb/pkg/fuzzy"
+	"github.com/bretuobay/mini-search-db/pkg/fuzzy"
 )
 
 // ExpandFuzzy expands low-DF terms with trigram candidates.

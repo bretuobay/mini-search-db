@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/minisearchdb/minisearchdb/pkg/query"
+	"github.com/bretuobay/mini-search-db/pkg/query"
 )
 
 func TestSearchWithStored(t *testing.T) {
